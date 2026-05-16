@@ -242,12 +242,16 @@
       e.target.value = parseFloat(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     });
 
+    function pad2(n){ return String(n).padStart(2,'0'); }
+    function toLocalDateISO(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+    function toLocalMonthISO(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1); }
+
     window.onload = function() {
       criarGraficoHorario();
       var diaInput = document.getElementById('diaSelecionado');
-      if (diaInput) diaInput.value = new Date().toISOString().slice(0, 10);
+      if (diaInput) diaInput.value = toLocalDateISO(new Date());
       var mesInput = document.getElementById('mesSelecionado');
-      if (mesInput) mesInput.value = new Date().toISOString().slice(0, 7);
+      if (mesInput) mesInput.value = toLocalMonthISO(new Date());
       carregarResumo();
     };
 
@@ -285,12 +289,12 @@
 
     function formatarDataBR(iso) {
       if (!iso) return '';
-      var d = new Date(iso);
-      if (isNaN(d.getTime())) return iso;
-      var dd = String(d.getDate()).padStart(2, '0');
-      var mm = String(d.getMonth() + 1).padStart(2, '0');
-      var yyyy = d.getFullYear();
-      return dd + '/' + mm + '/' + yyyy;
+      // iso expected in YYYY-MM-DD (from input[type=date])
+      var parts = String(iso).split('-');
+      if (parts.length >= 3) {
+        return pad2(parts[2]) + '/' + pad2(parts[1]) + '/' + parts[0];
+      }
+      return iso;
     }
 
     function carregarResumo() {
@@ -299,9 +303,9 @@
       if (diaInput && diaInput.value) dia = diaInput.value; // YYYY-MM-DD
       google.script.run.withSuccessHandler(function(res) {
         document.getElementById('faturamentoDia').innerText = res.dia;
-        var labelEl = document.getElementById('labelDia');
-        var labelDate = (dia) ? dia : new Date().toISOString().slice(0,10);
-        if (labelEl) labelEl.innerText = formatarDataBR(labelDate);
+          var labelEl = document.getElementById('labelDia');
+          var labelDate = (dia) ? dia : toLocalDateISO(new Date());
+          if (labelEl) labelEl.innerText = formatarDataBR(labelDate);
         document.getElementById('qtdAtendimentos').innerText = res.qtd + ' atendimentos';
         horarioChart.data.datasets[0].data = res.horas;
         horarioChart.update();
